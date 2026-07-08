@@ -1,0 +1,37 @@
+name: On-Demand Regression
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        required: false
+      journey:
+        required: false
+      environment:
+        required: true
+      test_tier:
+        required: true
+      include_downstream:
+        required: false
+      include_upstream:
+        required: false
+      refresh_evidence:
+        required: false
+
+jobs:
+  ondemand-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install regression agent
+        run: |
+          pip install -e .
+
+      - name: Run regression
+        run: |
+          regression-agent run --service "${{ github.event.inputs.service }}" --env "${{ github.event.inputs.environment }}" --tier "${{ github.event.inputs.test_tier }}"

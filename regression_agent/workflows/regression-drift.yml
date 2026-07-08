@@ -1,0 +1,28 @@
+name: Regression Evidence Delta Scan
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  harvest-delta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install regression agent
+        run: |
+          pip install -e .
+
+      - name: Harvest delta
+        run: |
+          regression-agent harvest-delta --source all --env prod
+
+      - name: Drift check
+        run: |
+          regression-agent drift-check --mode delta --env prod

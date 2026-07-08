@@ -1,0 +1,26 @@
+name: Release Regression
+
+on:
+  release:
+    types: [created, published]
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install regression agent
+        run: |
+          pip install -e .
+
+      - name: Run release regression
+        run: |
+          regression-agent release-test --from-release "${{ github.event.before }}" --to-release "${{ github.sha }}" --env test

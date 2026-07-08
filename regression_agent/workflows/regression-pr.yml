@@ -1,0 +1,48 @@
+name: PR Impacted Regression
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+jobs:
+  pr-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install regression agent
+        run: |
+          pip install -e .
+
+      - name: Analyze diff
+        run: |
+          regression-agent analyze-diff --base origin/main --head HEAD --out impact-result.json
+
+      - name: Calculate blast radius
+        run: |
+          regression-agent blast-radius --impact-file impact-result.json --out blast-radius.json
+
+      - name: Optional targeted evidence refresh
+        run: |
+          regression-agent refresh-evidence --mode targeted --trigger pr --blast-radius blast-radius.json
+
+      - name: Select tests
+        run: |
+          regression-agent select-tests --blast-radius blast-radius.json --out selected-tests.json
+
+      - name: Run selected tests
+        run: |
+          regression-agent run-selected --selected-tests selected-tests.json
+
+      - name: Evaluate gate
+        run: |
+          regression-agent evaluate-gate --trigger pr --results regression-results.json
+
+      - name: Publish report
+        run: |
+          regression-agent publish-github-result --report regression-report.json
